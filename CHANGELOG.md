@@ -5,6 +5,80 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.0](https://github.com/SanchayanMaity/deepgram-rust-sdk/compare/0.15.0...0.16.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **websocket:** `WebsocketHandle::request_id()`, `TranscriptionStream::request_id()`, `FluxHandle::request_id()`, `FluxStream::request_id()`, and `FluxSpeakHandle::request_id()` now return `Option<Uuid>` instead of `Uuid`. `None` means the WebSocket upgrade response did not include `dg-request-id`; handle it or format the value with `{:?}`.
+* **manage:** `Details::duration` and `Details::total_audio` are now `Option<f64>`; `Details::channels` and `Details::streams` are now `Option<usize>`. Update direct field reads to handle `None` deliberately; an absent legacy meter group does not necessarily represent zero usage.
+* **manage:** Management and `Auth::grant` calls now use the configured base URL. Code that relied on a custom-base-URL client sending those calls to the hosted API must create a separate default-hosted client with `Deepgram::new(api_key)` or `Deepgram::with_temp_token(token)`. A base URL with a path prefix must end in `/` to preserve that prefix; without the trailing slash, RFC 3986 resolution replaces the final path segment.
+* Streaming metadata and terminal responses are now non-exhaustive and expose extra metadata; external struct literals must be replaced with deserialized values and exhaustive patterns must include `..`. Named Whisper and redaction values now parse to their dedicated variants, so code matching `CustomId` or `Other` for those strings must match the named variants or compare their wire values instead. `Speak::speak_to_file` no longer writes a success message to stdout; print that message in the application if needed.
+* **listen:** expose extra metadata on pre-recorded and streaming responses
+* **listen:** `StreamResponse::TerminalResponse` is non-exhaustive, so pattern matches must include `..`; its contained `Metadata` cannot be constructed externally with a struct literal.
+* **flux:** support flux-general-multi and mid-session reconfiguration (0.10.0) ([#159](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/159))
+* remove generic from `Deepgram` ([#50](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/50))
+
+### Added
+
+* Add detect_language feature to Options ([#52](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/52)) ([89d8158](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/89d8158dad2aead101403a18391ee68340825820)), closes [#51](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/51)
+* add Phase 1 quick wins for TTS metadata, Whisper models, redaction, response fields, and captions ([65d6c7d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/65d6c7d25e1e4b0d5063bac7c118436c522d6115))
+* add support for token-based authentication ([#116](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/116)) ([55f6e7f](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/55f6e7f30fa32d4d1cc45aa6cfdc7ca203b55f1a))
+* **agent:** add custom Think provider messages ([#207](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/207)) ([4ae069e](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/4ae069e4a80abebdd1292261926c3c00b4fe52d1))
+* **agent:** add Deepgram Think and Think Live ([#206](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/206)) ([4b155ca](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/4b155cadc09bec2dd1c18afd57c10053304dba07))
+* **agent:** add Flux and Aura settings with integer Deepgram Speak V2 expressivity ([1e30b0d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/1e30b0de640fe3c68114bc70dc256ad1a16c3911))
+* **agent:** add listen controls, raw messages, typed server events, and forward-compatible unknown values ([1e30b0d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/1e30b0de640fe3c68114bc70dc256ad1a16c3911))
+* **agent:** add multilingual Flux TTS models ([#210](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/210)) ([7116ca7](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/7116ca7a7a253cca304cef7422036543a056f96b))
+* **agent:** preserve typed JSON events and synthesized audio in wire order ([1e30b0d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/1e30b0de640fe3c68114bc70dc256ad1a16c3911))
+* **captions:** add SRT and WebVTT helpers with speaker-safe grouping and millisecond timestamps ([65d6c7d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/65d6c7d25e1e4b0d5063bac7c118436c522d6115))
+* **flux:** add ForceEndTurn, TurnInfo trigger, and per-word timings ([#170](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/170)) ([db0a7b5](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/db0a7b5272ecf42f5ad6489f07dfe7585bff32e9))
+* **flux:** support flux-general-multi and mid-session reconfiguration (0.10.0) ([#159](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/159)) ([52711b7](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/52711b72ab8618ed54f3adcab206a138f015aadc))
+* **listen:** add current transcription options and metadata ([#209](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/209)) ([bcd632c](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/bcd632cb6eab3cad62df6aed573a0b5bc93ca6ea))
+* **listen:** expose Entity::raw_value to preserve pre-formatting spoken text ([65d6c7d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/65d6c7d25e1e4b0d5063bac7c118436c522d6115))
+* **listen:** expose extra metadata on pre-recorded and streaming responses ([65d6c7d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/65d6c7d25e1e4b0d5063bac7c118436c522d6115))
+* **listen:** opt-in connect diagnostics with per-phase timings ([#169](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/169)) ([2bef17f](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/2bef17fad540798e70e0dd26221e14164a467263))
+* **manage:** add Voice Agent REST management ([#205](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/205)) ([0968ce0](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/0968ce0100e6b84d85b4a012225fb09550542183))
+* **manage:** complete billing, invitations, and usage endpoints ([#204](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/204)) ([deb21a8](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/deb21a8ffbf1d944e3ad9dbb4c8e294651e1b41a))
+* **models:** add configured-base-URL model listing, including outdated models and expanded metadata ([a7187a2](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/a7187a235624bb62e421bf170cd42993b2cf1b29))
+* **read:** add TextIntelligence analysis with optional partial-response fields, callbacks, and the standalone read feature ([a7187a2](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/a7187a235624bb62e421bf170cd42993b2cf1b29))
+* **self-hosted:** add typed distribution credential management with redacted secrets and forward-compatible scopes ([49a25b9](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/49a25b95802e2a0145d5ac4229adfb75ec85db84))
+* **speak:** add Flux TTS support (/v2/speak REST and websocket) ([#171](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/171)) ([f5f2b57](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/f5f2b57b17c877ab2e8e616c20d7ac01788768f6))
+* **speak:** add streaming TTS options, local validation, bounded close handling, and shared TLS configuration ([49a25b9](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/49a25b95802e2a0145d5ac4229adfb75ec85db84))
+* **tls:** explicit WebSocket TLS trust, rustls-tls-native-roots feature, Deepgram::tls_config ([#175](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/175)) ([1689322](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/1689322a136e07a66adee39135653896127ee85d))
+* **transport:** add custom streaming transport factory ([#213](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/213)) ([8fe099d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/8fe099d1d7b9b3ab5b7e6bae07725aedc550eece))
+* update to reqwest 0.13 and http 1.4 ([#136](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/136)) ([b2c76bb](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/b2c76bb7ef44e773eabe6401e22df243b556e7e6))
+
+
+### Fixed
+
+* add missing user-agent header to WebSocket handshake requests ([62e54d8](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/62e54d88873aaa11d46c601914751ef21b5ad23c))
+* add missing user-agent header to WebSocket handshake requests ([#133](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/133)) ([62e54d8](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/62e54d88873aaa11d46c601914751ef21b5ad23c))
+* **agent:** prevent inbound audio starvation, bound close handling, require secure remote WebSockets, and redact credentials ([1e30b0d](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/1e30b0de640fe3c68114bc70dc256ad1a16c3911))
+* **flux:** handle unknown websocket message types gracefully ([#141](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/141)) ([c2a6104](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/c2a6104a9d654d3a9093a09908c8786d0298059c))
+* **listen:** deliver Flux STT responses that arrive after the audio stream ends ([#198](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/198)) ([acab039](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/acab03981ecaaea2d4fcdfb740958ad18c944e0b))
+* **listen:** fix single-feature cargo docs, terminal transport errors, and response-buffer write stalls ([a7187a2](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/a7187a235624bb62e421bf170cd42993b2cf1b29))
+* **listen:** keep the streaming worker running when the idle timer fires without keep-alive ([#186](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/186)) ([1494612](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/1494612c52f5a467d5f27eedb8b4a2b45ee5e147))
+* **listen:** preserve unknown streaming frames ([#183](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/183)) ([10b7762](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/10b776279ed9769da0ad1d33cbfb7f474fba0a44))
+* **listen:** prevent panic on websocket keep-alive after close_stream ([#144](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/144)) ([22778f4](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/22778f412923ce41ca015a7c78aa8e16b2a1d495)), closes [#143](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/143)
+* **manage:** decode usage requests that omit the audio meter group ([4622a4a](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/4622a4a1a1d313b12dbd6619855a83efad752eac))
+* **manage:** distinguish omitted usage meter groups from zero usage ([4622a4a](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/4622a4a1a1d313b12dbd6619855a83efad752eac))
+* **manage:** Scopes::get_scope no longer builds its URL with a trailing space ([8bea4ed](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/8bea4edb17fc3d70172a18d0898cd09b87f4c845))
+* **manage:** send management and auth requests to the configured base URL ([8bea4ed](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/8bea4edb17fc3d70172a18d0898cd09b87f4c845))
+* recover unpublished 0.13.0 release ([#199](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/199)) ([d701583](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/d701583d92f7be5a659c3d7205f852a1ca680d5e))
+* recover unpublished 0.13.0 release ([#199](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/199)) ([6e2a784](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/6e2a784f599931c5e7008ebfe368be1093115d26))
+* replace broken Discord badge with shields.io ([#135](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/135)) ([47cbeed](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/47cbeed9df04873a7782cbb78339921c08599949))
+* **skills:** use folded block scalar so SKILL.md frontmatter parses ([#182](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/182)) ([c1433c7](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/c1433c7bc1c2688093a389f2360dfe3e9b89d3b3))
+* **speak:** add named Aura-2 models and prevent Flux TTS terminal-error deadlocks under event backpressure ([49a25b9](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/49a25b95802e2a0145d5ac4229adfb75ec85db84))
+* **streaming:** hard-coded uri ([#47](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/47)) ([1bce357](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/1bce3578f5eaef9b887a02995a8c6a2834faf639)), closes [#45](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/45)
+* typo in serialization for Container::None ([#122](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/122)) ([f7b2b15](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/f7b2b1549d7786bd474f83ac1bf0fb6796b5714e))
+* **websocket:** accept upgrades without a dg-request-id header ([6de3367](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/6de33674c19f5bb391d1518f6cf7fa93b911dd23))
+* **ws:** send the full authority in the Host header; document each feature alone ([#178](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/178)) ([41d5a59](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/41d5a5978c27840967d2cdb3061774ebdc6663fc))
+
+
+### Changed
+
+* remove generic from `Deepgram` ([#50](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/50)) ([7a32470](https://github.com/SanchayanMaity/deepgram-rust-sdk/commit/7a324702465efc18031fe3a2cf76d950ca86747a)), closes [#49](https://github.com/SanchayanMaity/deepgram-rust-sdk/issues/49)
+
 ## [0.15.0](https://github.com/deepgram/deepgram-rust-sdk/compare/0.14.0...0.15.0) (2026-11-20)
 
 
